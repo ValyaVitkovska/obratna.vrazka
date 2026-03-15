@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Как мина часът?</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sand: #f5f0e8;
+    --cream: #faf8f3;
+    --ink: #1a1612;
+    --ink2: #3d3730;
+    --muted: #8c8278;
+    --line: #e0d9cf;
+    --green: #2d6a4f;
+    --green-light: #e8f5ee;
+    --amber: #c07b2a;
+    --amber-light: #fef3e0;
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --blue: #1a5276;
+    --blue-light: #e8f0f8;
+    --r: 14px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--sand);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 32px 16px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* subtle paper texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 560px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+    animation: rise 0.5s ease both;
+  }
+
+  .header-tag {
+    display: inline-block;
+    background: var(--ink);
+    color: var(--sand);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 4px 14px;
+    border-radius: 100px;
+    margin-bottom: 14px;
+  }
+
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 7vw, 2.8rem);
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+
+  header h1 em {
+    font-style: italic;
+    color: var(--amber);
+  }
+
+  header p {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  /* ── TOPIC BAR ── */
+  .topic-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: white;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-bottom: 28px;
+    font-size: 0.85rem;
+    animation: rise 0.55s ease both;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .topic-bar:hover { border-color: var(--ink2); }
+  .topic-bar .tl { color: var(--muted); white-space: nowrap; }
+  .topic-bar .tv { font-weight: 700; flex: 1; }
+  .topic-bar .te { font-size: 0.75rem; color: var(--muted); }
+
+  /* ── SECTION ── */
+  .section {
+    background: white;
+    border: 1.5px solid var(--line);
+    border-radius: var(--r);
+    padding: 24px 22px;
+    margin-bottom: 16px;
+    animation: rise 0.5s ease both;
+    transition: box-shadow 0.2s;
+  }
+
+  .section:hover { box-shadow: 0 4px 20px rgba(26,22,18,0.07); }
+
+  .section.flash {
+    animation: flash-err 0.4s ease;
+  }
+
+  .section-num {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  .section h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 18px;
+    line-height: 1.3;
+  }
+
+  /* ── MOOD ── */
+  .mood-grid {
+    display: flex;
+    gap: 8px;
+  }
+
+  .mood-btn {
+    flex: 1;
+    background: var(--cream);
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 4px 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.18s ease;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .mood-btn:hover {
+    transform: translateY(-3px);
+    border-color: var(--ink2);
+  }
+
+  .mood-btn.on {
+    transform: translateY(-4px) scale(1.06);
+    box-shadow: 0 6px 20px rgba(26,22,18,0.12);
+  }
+
+  .mood-btn.on[data-v="1"] { background: var(--red-light); border-color: var(--red); }
+  .mood-btn.on[data-v="2"] { background: var(--amber-light); border-color: var(--amber); }
+  .mood-btn.on[data-v="3"] { background: #fffbe6; border-color: #d4ac0d; }
+  .mood-btn.on[data-v="4"] { background: var(--green-light); border-color: #52a869; }
+  .mood-btn.on[data-v="5"] { background: var(--green-light); border-color: var(--green); }
+
+  .mood-btn .me { font-size: 1.8rem; line-height: 1; }
+  .mood-btn .ml { font-size: 0.6rem; color: var(--muted); font-weight: 600; text-align: center; letter-spacing: 0.3px; }
+
+  /* ── SCALE ── */
+  .scale-grid {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .sc-btn {
+    flex: 1;
+    aspect-ratio: 1;
+    background: var(--cream);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    font-family: 'Fraunces', serif;
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--ink2);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sc-btn:hover { transform: translateY(-2px); border-color: var(--ink2); }
+
+  .sc-btn.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--sand);
+    transform: translateY(-3px) scale(1.08);
+    box-shadow: 0 5px 18px rgba(26,22,18,0.2);
+  }
+
+  .scale-desc {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .scale-desc span { font-size: 0.68rem; color: var(--muted); }
+
+  /* ── PACE ── */
+  .pace-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .pace-btn {
+    background: var(--cream);
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 8px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .pace-btn:hover { transform: translateY(-2px); border-color: var(--ink2); }
+
+  .pace-btn.on {
+    background: var(--blue-light);
+    border-color: var(--blue);
+    transform: translateY(-3px);
+    box-shadow: 0 5px 18px rgba(26,74,118,0.15);
+  }
+
+  .pace-btn .pi { font-size: 1.9rem; }
+  .pace-btn .pt { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-align: center; }
+  .pace-btn.on .pt { color: var(--blue); }
+
+  /* ── QUESTION ── */
+  .q-input {
+    width: 100%;
+    background: var(--cream);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    color: var(--ink);
+    padding: 12px 15px;
+    resize: none;
+    height: 80px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+
+  .q-input:focus { border-color: var(--ink); }
+  .q-input::placeholder { color: var(--muted); }
+
+  .q-hint {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  /* ── SUBMIT ── */
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--ink);
+    color: var(--sand);
+    border: none;
+    border-radius: var(--r);
+    font-family: 'Fraunces', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-style: italic;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.5px;
+    animation: rise 0.5s 0.35s ease both;
+    margin-bottom: 10px;
+  }
+
+  .submit-btn:hover {
+    background: var(--ink2);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(26,22,18,0.22);
+  }
+
+  .submit-btn:active { transform: translateY(0); }
+
+  .anon-note {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--muted);
+    animation: rise 0.5s 0.4s ease both;
+    margin-bottom: 12px;
+  }
+
+  /* ── TEACHER BTN ── */
+  .teacher-btn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1.5px dashed var(--line);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    animation: rise 0.5s 0.45s ease both;
+  }
+
+  .teacher-btn:hover { border-color: var(--ink2); color: var(--ink2); background: white; }
+
+  /* ── SUCCESS ── */
+  .success-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 50px 20px;
+    animation: rise 0.45s ease both;
+  }
+
+  .success-screen.on { display: flex; }
+
+  .s-icon {
+    width: 80px;
+    height: 80px;
+    background: var(--green-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.4rem;
+    margin-bottom: 20px;
+    animation: pop 0.5s cubic-bezier(0.175,0.885,0.32,1.275) both;
+  }
+
+  .success-screen h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 2rem;
+    font-style: italic;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+
+  .success-screen p { color: var(--muted); font-size: 0.92rem; margin-bottom: 28px; }
+
+  .reset-btn {
+    background: transparent;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding: 9px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* ── TEACHER VIEW ── */
+  .teacher-panel {
+    display: none;
+    width: 100%;
+    margin-top: 24px;
+    animation: rise 0.4s ease both;
+  }
+
+  .teacher-panel.on { display: block; }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .panel-header h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .panel-header span { font-size: 0.78rem; color: var(--muted); }
+
+  /* stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: white;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-box .sv {
+    font-family: 'Fraunces', serif;
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+
+  .stat-box .sl { font-size: 0.65rem; color: var(--muted); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* response list */
+  .r-card {
+    background: white;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+  }
+
+  .r-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .r-pill {
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 2px 9px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ink2);
+  }
+
+  .r-time { font-size: 0.7rem; color: var(--muted); margin-left: auto; }
+
+  .r-q {
+    background: var(--amber-light);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 6px 6px 0;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    color: var(--ink2);
+    font-style: italic;
+    margin-top: 6px;
+  }
+
+  .empty-note {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.88rem;
+    padding: 24px;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.5); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes flash-err {
+    0%,100% { border-color: var(--line); }
+    30%,70% { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,0.12); }
+  }
+
+  /* delays */
+  .section:nth-child(1) { animation-delay: 0.05s; }
+  .section:nth-child(2) { animation-delay: 0.12s; }
+  .section:nth-child(3) { animation-delay: 0.19s; }
+  .section:nth-child(4) { animation-delay: 0.26s; }
+
+  @media (max-width: 400px) {
+    .mood-btn .me { font-size: 1.5rem; }
+    .pace-btn .pi { font-size: 1.5rem; }
+    .sc-btn { font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="header-tag">📋 Край на часа</div>
+    <h1>Как мина <em>часът</em>?</h1>
+    <p>Анонимно · отнема само 1 минута</p>
+  </header>
+
+  <div class="topic-bar" onclick="changeTopic()" title="Кликни за промяна">
+    <span class="tl">Тема:</span>
+    <span class="tv" id="topic-val">—</span>
+    <span class="te">✏️ промени</span>
+  </div>
+
+  <!-- FORM -->
+  <div id="main-form">
+
+    <!-- 1. MOOD -->
+    <div class="section" id="s-mood">
+      <div class="section-num">01 — Настроение</div>
+      <h2>Как се чувстваш след урока?</h2>
+      <div class="mood-grid">
+        <button class="mood-btn" data-v="1" onclick="pick('mood',this,'😩 Зле')" type="button">
+          <span class="me">😩</span><span class="ml">Зле</span>
+        </button>
+        <button class="mood-btn" data-v="2" onclick="pick('mood',this,'😕 Объркан')" type="button">
+          <span class="me">😕</span><span class="ml">Объркан</span>
+        </button>
+        <button class="mood-btn" data-v="3" onclick="pick('mood',this,'😐 Неутр.')" type="button">
+          <span class="me">😐</span><span class="ml">Неутр.</span>
+        </button>
+        <button class="mood-btn" data-v="4" onclick="pick('mood',this,'😊 Добре')" type="button">
+          <span class="me">😊</span><span class="ml">Добре</span>
+        </button>
+        <button class="mood-btn" data-v="5" onclick="pick('mood',this,'🤩 Отлично')" type="button">
+          <span class="me">🤩</span><span class="ml">Отлично</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. UNDERSTANDING -->
+    <div class="section" id="s-scale">
+      <div class="section-num">02 — Разбиране</div>
+      <h2>Колко добре разбра материала?</h2>
+      <div class="scale-grid">
+        <button class="sc-btn" onclick="pick('scale',this,1)" type="button">1</button>
+        <button class="sc-btn" onclick="pick('scale',this,2)" type="button">2</button>
+        <button class="sc-btn" onclick="pick('scale',this,3)" type="button">3</button>
+        <button class="sc-btn" onclick="pick('scale',this,4)" type="button">4</button>
+        <button class="sc-btn" onclick="pick('scale',this,5)" type="button">5</button>
+      </div>
+      <div class="scale-desc">
+        <span>Нищо не разбрах</span>
+        <span>Разбрах всичко 🎯</span>
+      </div>
+    </div>
+
+    <!-- 3. PACE -->
+    <div class="section" id="s-pace">
+      <div class="section-num">03 — Темпо</div>
+      <h2>Как беше темпото на урока?</h2>
+      <div class="pace-grid">
+        <button class="pace-btn" onclick="pick('pace',this,'🐢 Бавно')" type="button">
+          <span class="pi">🐢</span><span class="pt">Твърде бавно</span>
+        </button>
+        <button class="pace-btn" onclick="pick('pace',this,'✅ Подходящо')" type="button">
+          <span class="pi">✅</span><span class="pt">Точно подходящо</span>
+        </button>
+        <button class="pace-btn" onclick="pick('pace',this,'🚀 Бързо')" type="button">
+          <span class="pi">🚀</span><span class="pt">Твърде бързо</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. QUESTION -->
+    <div class="section" id="s-q">
+      <div class="section-num">04 — Въпрос към учителя</div>
+      <h2>Имаш ли въпрос или коментар?</h2>
+      <textarea class="q-input" id="q-txt" placeholder="Напиши своя въпрос или коментар тук..."></textarea>
+      <p class="q-hint">* По желание — полето може да остане празно</p>
+    </div>
+
+    <button class="submit-btn" onclick="submitFeedback()">
+      Изпрати ↗
+    </button>
+
+    <p class="anon-note">🔒 Отговорите са напълно анонимни</p>
+
+    <button class="teacher-btn" id="teacher-toggle-btn" onclick="toggleTeacher()">
+      👩‍🏫 Учителски изглед (виж резултатите)
+    </button>
+  </div><!-- /main-form -->
+
+  <!-- SUCCESS -->
+  <div class="success-screen" id="success-screen">
+    <div class="s-icon">✓</div>
+    <h2>Благодаря!</h2>
+    <p>Мнението ти беше записано анонимно.<br>Лека работа! 🌟</p>
+    <button class="reset-btn" onclick="resetForm()">← Нова обратна връзка</button>
+  </div>
+
+  <!-- TEACHER PANEL -->
+  <div class="teacher-panel" id="teacher-panel">
+    <div class="panel-header">
+      <h3>📊 Резултати</h3>
+      <span id="resp-count">0 отговора</span>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="sv" id="stat-mood">—</div>
+        <div class="sl">Настроение</div>
+      </div>
+      <div class="stat-box">
+        <div class="sv" id="stat-scale">—</div>
+        <div class="sl">Ср. разбиране</div>
+      </div>
+      <div class="stat-box">
+        <div class="sv" id="stat-pace">—</div>
+        <div class="sl">Темпо</div>
+      </div>
+    </div>
+    <div id="responses-list"></div>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+  // --- STATE ---
+  const state = { mood: '', scale: 0, pace: '' };
+  let responses = [];
+
+  // --- TOPIC ---
+  const TOPIC_KEY = 'et_topic_v2';
+  let topic = localStorage.getItem(TOPIC_KEY) || '';
+  document.getElementById('topic-val').textContent = topic || 'Не е зададена';
+
+  if (!topic) {
+    setTimeout(() => {
+      const t = prompt('Въведи темата на днешния урок:');
+      if (t && t.trim()) {
+        topic = t.trim();
+        localStorage.setItem(TOPIC_KEY, topic);
+        document.getElementById('topic-val').textContent = topic;
+      }
+    }, 500);
+  }
+
+  function changeTopic() {
+    const t = prompt('Нова тема:', topic);
+    if (t !== null && t.trim()) {
+      topic = t.trim();
+      localStorage.setItem(TOPIC_KEY, topic);
+      document.getElementById('topic-val').textContent = topic;
+    }
+  }
+
+  // --- SELECTION ---
+  function pick(group, btn, value) {
+    const groups = {
+      mood: '.mood-btn',
+      scale: '.sc-btn',
+      pace: '.pace-btn'
+    };
+    document.querySelectorAll(groups[group]).forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    state[group] = value;
+  }
+
+  // --- SUBMIT ---
+  function submitFeedback() {
+    let err = false;
+    if (!state.mood)  { flash('s-mood');  err = true; }
+    if (!state.scale) { flash('s-scale'); err = true; }
+    if (!state.pace)  { flash('s-pace');  err = true; }
+    if (err) return;
+
+    const q = document.getElementById('q-txt').value.trim();
+
+    responses.push({
+      mood: state.mood,
+      scale: state.scale,
+      pace: state.pace,
+      question: q || '',
+      time: new Date().toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' }),
+      topic
+    });
+
+    document.getElementById('main-form').style.display = 'none';
+    document.getElementById('success-screen').classList.add('on');
+    renderPanel();
+  }
+
+  function flash(id) {
+    const el = document.getElementById(id);
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // --- RESET ---
+  function resetForm() {
+    state.mood = ''; state.scale = 0; state.pace = '';
+    document.querySelectorAll('.mood-btn,.sc-btn,.pace-btn').forEach(b => b.classList.remove('on'));
+    document.getElementById('q-txt').value = '';
+    document.getElementById('success-screen').classList.remove('on');
+    document.getElementById('main-form').style.display = '';
+  }
+
+  // --- TEACHER PANEL ---
+  let panelOpen = false;
+
+  function toggleTeacher() {
+    panelOpen = !panelOpen;
+    const panel = document.getElementById('teacher-panel');
+    const btn = document.getElementById('teacher-toggle-btn');
+    panel.classList.toggle('on', panelOpen);
+    btn.textContent = panelOpen ? '✕ Затвори изгледа' : '👩‍🏫 Учителски изглед (виж резултатите)';
+    if (panelOpen) { renderPanel(); panel.scrollIntoView({ behavior: 'smooth' }); }
+  }
+
+  function renderPanel() {
+    const n = responses.length;
+    document.getElementById('resp-count').textContent = n + ' ' + (n === 1 ? 'отговор' : 'отговора');
+
+    if (n === 0) {
+      document.getElementById('stat-mood').textContent = '—';
+      document.getElementById('stat-scale').textContent = '—';
+      document.getElementById('stat-pace').textContent = '—';
+      document.getElementById('responses-list').innerHTML = '<div class="empty-note">Все още няма отговори.</div>';
+      return;
+    }
+
+    // avg scale
+    const avgScale = (responses.reduce((s, r) => s + Number(r.scale), 0) / n).toFixed(1);
+    document.getElementById('stat-scale').textContent = avgScale + '/5';
+
+    // most common mood emoji
+    const moodCount = {};
+    responses.forEach(r => { moodCount[r.mood] = (moodCount[r.mood] || 0) + 1; });
+    const topMood = Object.entries(moodCount).sort((a,b) => b[1]-a[1])[0][0].split(' ')[0];
+    document.getElementById('stat-mood').textContent = topMood;
+
+    // pace summary
+    const paceCount = {};
+    responses.forEach(r => { paceCount[r.pace] = (paceCount[r.pace] || 0) + 1; });
+    const topPace = Object.entries(paceCount).sort((a,b) => b[1]-a[1])[0][0].split(' ')[0];
+    document.getElementById('stat-pace').textContent = topPace;
+
+    // list
+    const list = document.getElementById('responses-list');
+    list.innerHTML = responses.map((r, i) => `
+      <div class="r-card">
+        <div class="r-top">
+          <span class="r-pill">${r.mood}</span>
+          <span class="r-pill">Разбиране: ${'★'.repeat(r.scale)}${'☆'.repeat(5-r.scale)} ${r.scale}/5</span>
+          <span class="r-pill">${r.pace}</span>
+          <span class="r-time">${r.time}</span>
+        </div>
+        ${r.question ? `<div class="r-q">❓ ${r.question}</div>` : ''}
+      </div>
+    `).join('');
+  }
+</script>
+
+</body>
+</html>
